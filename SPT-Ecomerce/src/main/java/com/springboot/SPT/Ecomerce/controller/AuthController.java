@@ -1,15 +1,33 @@
 package com.springboot.SPT.Ecomerce.controller;
 
-
+import com.springboot.SPT.Ecomerce.dto.LoginRequest;
+import com.springboot.SPT.Ecomerce.dto.Response;
+import com.springboot.SPT.Ecomerce.dto.UserDto;
+import com.springboot.SPT.Ecomerce.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/api/auth")
 @RequiredArgsConstructor
-
 public class AuthController {
 
-    private
+    private final UserService userService;
+
+    @PostMapping("/register")
+    public ResponseEntity<Response> registerUser(@Valid @RequestBody UserDto registrationRequest) {
+        Response response = userService.registerUser(registrationRequest);
+        return ResponseEntity.status(response.getStatus()).body(response);
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<Response> loginUser(@Valid @RequestBody LoginRequest loginRequest) {
+        Response response = userService.loginUser(loginRequest);
+        return ResponseEntity.status(response.getStatus()).body(response);
+    }
 }

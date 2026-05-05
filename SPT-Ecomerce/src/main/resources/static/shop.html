@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>emart | Shop All Products</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .shop-container {
+            display: flex;
+            padding: 40px 0;
+            gap: 30px;
+        }
+        .shop-sidebar {
+            width: 250px;
+            flex-shrink: 0;
+        }
+        .sidebar-widget {
+            margin-bottom: 30px;
+        }
+        .sidebar-widget h4 {
+            font-size: 16px;
+            text-transform: uppercase;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+        .category-list li {
+            margin-bottom: 10px;
+        }
+        .category-list a {
+            color: var(--text-muted);
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .category-list a:hover, .category-list a.active {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        .shop-content {
+            flex: 1;
+        }
+        .shop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .search-bar {
+            display: flex;
+            width: 100%;
+            max-width: 400px;
+        }
+        .search-bar input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            outline: none;
+        }
+        .search-bar button {
+            background: var(--black);
+            color: var(--white);
+            border: none;
+            padding: 0 20px;
+            cursor: pointer;
+        }
+        .search-bar button:hover {
+            background: var(--primary);
+        }
+        /* Override grid for shop page to 3 columns to fit sidebar */
+        .shop-content .product-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="container header-main">
+            <a href="index.html" class="logo">emart.</a>
+            <nav class="nav-menu">
+                <a href="index.html">Home</a>
+                <a href="shop.html" style="color: var(--primary);">Shop</a>
+                <a href="shop.html">Categories</a>
+            </nav>
+            <div class="header-icons">
+                <div class="icon-btn" onclick="document.getElementById('searchInput').focus()"><i class="fas fa-search"></i></div>
+                <div class="icon-btn" id="userIcon" title="Account"><i class="far fa-user"></i></div>
+                <div class="icon-btn" onclick="alert('Wishlist feature coming soon!')"><i class="far fa-heart"></i></div>
+                <div class="icon-btn" onclick="window.location.href='cart.html'">
+                    <i class="fas fa-shopping-bag"></i>
+                    <span class="cart-count">0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container shop-container">
+        <!-- Sidebar -->
+        <div class="shop-sidebar">
+            <div class="sidebar-widget">
+                <h4>Search</h4>
+                <div class="search-bar" style="margin-bottom: 20px;">
+                    <input type="text" id="searchInput" placeholder="Search products...">
+                    <button id="searchBtn"><i class="fas fa-search"></i></button>
+                </div>
+            </div>
+            
+            <div class="sidebar-widget">
+                <h4>Categories</h4>
+                <ul class="category-list" id="categoryList">
+                    <li><a class="active" onclick="loadShopProducts()">All Products</a></li>
+                    <!-- Categories dynamically loaded here -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="shop-content">
+            <div class="shop-header">
+                <h2 id="shopTitle">All Products</h2>
+                <span id="productCount" style="color: var(--text-muted); font-size: 14px;">Showing 0 results</span>
+            </div>
+            
+            <div class="product-grid" id="shopProductGrid">
+                <!-- Products loaded dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Simple -->
+    <footer class="footer" style="padding: 20px 0; text-align: center; background: var(--bg-gray); margin-top: 50px;">
+        <p style="font-size: 13px; color: var(--text-muted);">&copy; 2026 emart. Built with Spring Boot.</p>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadCategories();
+            await loadShopProducts();
+
+            // Search logic
+            document.getElementById('searchBtn').addEventListener('click', () => {
+                const keyword = document.getElementById('searchInput').value;
+                loadShopProducts(null, keyword);
+                document.getElementById('shopTitle').innerText = `Search: "${keyword}"`;
+            });
+        });
+
+        async function loadCategories() {
+            try {
+                const res = await api.public.getCategories();
+                if (res && res.categoryList) {
+                    const list = document.getElementById('categoryList');
+                    res.categoryList.forEach(cat => {
+                        list.insertAdjacentHTML('beforeend', `<li><a onclick="loadShopProducts(${cat.id}, null, '${cat.name}')">${cat.name}</a></li>`);
+                    });
+                }
+            } catch(e) { console.error('Failed categories', e); }
+        }
+
+        async function loadShopProducts(categoryId = null, searchKey = null, categoryName = 'All Products') {
+            const grid = document.getElementById('shopProductGrid');
+            grid.innerHTML = '<p>Loading...</p>';
+            
+            if (categoryId) document.getElementById('shopTitle').innerText = categoryName;
+
+            try {
+                const res = await api.public.getProducts(categoryId, searchKey);
+                if (res && res.productList) {
+                    document.getElementById('productCount').innerText = `Showing ${res.productList.length} results`;
+                    if (res.productList.length === 0) {
+                        grid.innerHTML = '<p>No products found.</p>';
+                    } else {
+                        renderProducts(res.productList, grid); // uses renderProducts from app.js
+                    }
+                }
+            } catch(e) {
+                grid.innerHTML = '<p>Failed to load products.</p>';
+            }
+        }
+    </script>
+</body>
+</html>
